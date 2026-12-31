@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>西游记 · 百回图卷</title>
+<meta name="theme-color" content="#f7f2e7">
+<meta name="description" content="重读《西游记》百回。随文看绣像，在人物卷翻看衣装变化，也可以从情节画格回到原著。">
+<link rel="icon" href="seal.svg">
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+<header id="head"><div class="inner">
+<a class="brand" href="#read/1" aria-label="西游记首页"><span class="seal">百回<br>图卷</span><span class="brush">西游记</span></a>
+<nav><a href="#read" id="r">图文共读</a><a href="#cast" id="c">人物衣装</a><a href="#album" id="a">情节图册</a></nav>
+<div class="acts"><button id="index" data-do="index"><i data-ic="list"></i>目录</button><button data-do="search" aria-label="搜全书"><i data-ic="search"></i><span>检索</span></button><button data-do="mark" aria-label="书签" title="书签"><i data-ic="bookmark"></i></button></div></div>
+<div id="meter"></div></header>
+<main id="app"><p class="loading">翻开书卷…</p></main>
+<footer><b>西游记</b><span>百回图卷</span><button data-do="about">版本与画稿</button><button data-do="top">回到页首 ↑</button></footer>
+<dialog id="tray"></dialog>
+<dialog id="light"></dialog>
+<div id="toast" role="status"></div>
+<noscript>请启用 JavaScript 以阅读图卷。</noscript>
+<script defer src="book.js"></script>
+<script defer src="app.js"></script>
+</body></html>
