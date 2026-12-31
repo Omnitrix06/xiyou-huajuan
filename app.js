@@ -102,6 +102,14 @@ function album(){
 }
 const group0=['孙悟空','唐僧','猪八戒','沙僧','白龙马'];
 function portraits(){
+ const dressPlates={
+  孙悟空:{1:['3','d'],2:['11','12'],3:['6','7'],14:['4','d','8','h'],84:['3','4'],100:['7','8']},
+  猪八戒:{8:['a','b'],18:['a','6'],19:['1','5','h','i'],20:['a','2'],22:['3','4'],24:['c','e'],50:['5','6'],84:['3','4']},
+  唐僧:{16:['4','8'],19:['c','8'],62:['3','4'],84:['3','4'],98:['4','6']},
+  沙僧:{22:['2','7'],50:['5','6'],84:['3','4']},
+  白龙马:{15:['6','a','b','7'],100:['7']}
+ }[who]||{};
+
  let links=group0.map(x=>link('cast/'+x,x,x===who?'selected':'')).join('');
  const grouped=people[who],f=portrait[who],studies=dress[who]||[];
  const months=Array.from(new Set([...grouped.map(s=>s.n),...studies.map(d=>d[0])])).sort((a,b)=>a-b);
@@ -114,6 +122,7 @@ function portraits(){
  const r=grouped.filter(z=>z.n===m);
  let d=studies.filter(x=>x[0]===m);
  let pageart=B(m).sc.filter(e=>e.f&&([who,...({'孙悟空':['悟空','行者','猴王','石猴'],'猪八戒':['八戒','悟能','猪刚鬣'],'唐僧':['三藏','玄奘'],'沙僧':['悟净'],'白龙马':['白龙','白马'],'观音菩萨':['观音']}[who]||[])]).some(k=>e.title.includes(k))).slice(0,2);
+ if(dressPlates[m])pageart=dressPlates[m].map(i=>byID[m+"."+i]).filter(e=>e&&e.f);
  return '<section class="era" id="era'+m+'"><div class="eraside">'+link('read/'+m,ci(m))+'<small>'+B(m).t.replace('　','<br>')+'</small></div><div class="eraentry">'+(d.length?'<div class="variant">'+d.map(i=>btn('study:'+studies.indexOf(i),art(i[2],i[1])+'<b>'+h(i[1])+'</b>')).join('')+'</div>':'')+r.map(z=>'<div class="att"><span class="pill">'+(z.kind==='衣'?'衣装':'形貌')+'</span>'+(z.kind==='衣'?'<strong>'+h(z.t)+'</strong>':'')+'<p>'+h(z.note)+'</p>'+link(toPara(z.n,z.p)+'/'+encodeURIComponent(z.q),'<q>'+h(z.q)+'</q>　'+ci(z.n)+'原文 ↗','note')+'</div>').join('')+(pageart.length?'<div class="related">'+pageart.map(e=>pic(e)).join('')+'</div>':'')+link('album/'+m,'同回情节 ›','more')+'</div></section>';
  }).join('');
  app.innerHTML='<div class="page castpage"><div class="tit"><h1 class="brush">人物衣装</h1><span>依出场与换装次序编排</span>'+btn('people',icon('list')+'人物索引')+'</div><div class="peoplemenu">'+links+btn('people',group0.includes(who)?'众生相 ＋':h(who)+' ＋',group0.includes(who)?'':'selected')+'</div><div class="biog '+(f?'':'plain')+'"><div class="showcase '+(f?'':'sample')+'">'+img+'</div><div class="bio"><h2 class="brush">'+h(who)+'</h2>'+(fig||'<p>'+h(first.note)+'</p>')+'<div class="links">'+btn('ruler','并看身量 ↗')+(who==='猪八戒'&&geo.C23?btn('study:main','正侧面详图 ↗'):'')+btn('searchname','查找原文')+'</div>'+(f?'':'<small>本条据原著文字整理，尚无单人定妆。</small>')+'</div></div><div class="stickyline"><b>按回查看</b><div>'+months.map(m=>btn('era:'+m,num(m))).join('')+'</div></div><div class="eras">'+other+'</div></div>';
