@@ -15,6 +15,10 @@ const btn=(act,label,c='',tt='')=>'<button class="'+c+'" data-do="'+act+'"'+(tt?
 const link=(href,title,c='')=>'<a href="#'+h(href)+'" class="'+c+'">'+title+'</a>';
 const highlight=(s,q)=>q&&s.includes(q)?s.split(q).map(h).join('<mark>'+h(q)+'</mark>'):h(s);
 const setHash=t=>{if(location.hash===new URL('#'+t,location.href).hash)route();else location.hash=t};
+const core=c=>c.sc.filter(e=>c.main.includes(e.id)), mainFigures=book.flatMap(core);
+let openedExtra=null,mainOnly=false;
+const shown=c=>openedExtra?c.sc.filter(e=>e===openedExtra||c.main.includes(e.id)):core(c);
+const albumUrl=m=>'album/'+m+(mainOnly?'/main':'');
 const B=i=>book[i-1], near=(c,p)=>c.sc.slice().sort((a,b)=>Math.abs(a.p-p)-Math.abs(b.p-p))[0];
 const sub=(title,meta)=>'<div class="bar"><h2>'+title+'</h2><span>'+meta+'</span></div>';
 const toast=s=>{clearTimeout(lastToast);let x=$('#toast');x.textContent=s;x.className='on';lastToast=setTimeout(()=>x.className='',2200)};
@@ -37,8 +41,8 @@ const miniIdx=(p,active)=>'<button data-do="jump:'+p.id+'" data-hero="'+p.id+'" 
 function panel(e,force=false){
  if(!e||!$('#panel')||(!force&&cur===e.id))return;
  cur=e.id;
- const sx=B(n).sc,ind=sx.indexOf(e);
- $('#panel').innerHTML='<div class="turn"><span>随文绣像</span><small>'+num(ind+1)+' / '+num(sx.length)+'</small><div>'+btn('jumpdir:-1',icon('left'),'sq','上一幅')+btn('jumpdir:1',icon('right'),'sq','下一幅')+'</div></div>'+pic(e,'featured',false)+'<div id="thumbs">'+sx.map(s=>miniIdx(s,e)).join('')+'</div><div class="assist">'+btn('readpic:'+e.id,'定位原文 ↗')+btn('notes:'+e.id,'人物与场景')+link('album/'+n,'本回图册')+'</div>';
+ const sx=shown(B(n)),ind=sx.indexOf(e);
+ $('#panel').innerHTML='<div class="turn"><span>'+(openedExtra===e?'扩展细节':'主线插图')+'</span><small>'+num(ind+1)+' / '+num(sx.length)+'</small><div>'+btn('jumpdir:-1',icon('left'),'sq','上一幅')+btn('jumpdir:1',icon('right'),'sq','下一幅')+'</div></div>'+pic(e,'featured',false)+'<div id="thumbs">'+sx.map(s=>miniIdx(s,e)).join('')+'</div><div class="assist">'+btn('readpic:'+e.id,'定位原文 ↗')+btn('notes:'+e.id,'人物与场景')+link('album/'+n,'本回图册')+'</div>';
  const t=$('#thumbs'),sel=$('#thumbs .on');if(t&&sel)t.scrollLeft=Math.max(0,sel.offsetLeft-t.clientWidth/2+sel.offsetWidth/2);
 }
 function refresh(){
@@ -49,21 +53,23 @@ function refresh(){
  while(i+1<j){let k=(i+j)>>1;if(headings[k].getBoundingClientRect().top<=y)i=k;else j=k}
  if(fixed&&Math.abs(start-fixed.y)<18)return;fixed=null;par=i;let c=B(n);
  if(scrollY+innerHeight>=document.documentElement.scrollHeight-15)par=headings.length-1;
- const a=c.sc.filter(x=>x.p<=par).at(-1)||c.sc[0];
+ const sx=shown(c),a=sx.filter(x=>x.p<=par).at(-1)||sx[0];
  if(cur!==a?.id||!$('.tag.on')){panel(a);$$('.tag.on').forEach(x=>x.classList.remove('on'));if(a)document.querySelector('[data-tag="'+a.id+'"]')?.classList.add('on')}
  $('#meter').style.width=((par+1)/headings.length*100)+'%';
  if(n!==loc[0]||par!==loc[1]){loc=[n,par];put('loc',loc);$('nav a#r').href='#read/'+n+'/'+par}
 }
 let fixed=null,raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;refresh()})},{passive:true});
 function chapter(p,q=''){
- const c=B(n), sc=c.sc, ins={};for(let e of sc)(ins[e.p]??=[]).push(e);
+ const c=B(n);
+ openedExtra=q?c.sc.find(e=>e.p===p&&e.q===q&&!c.main.includes(e.id)):null;
+ const sc=shown(c),ins={};for(let e of sc)(ins[e.p]??=[]).push(e);
  fixed=null;cur=null;
  const v=c.v,route='album/'+n;
  let lines=c.p.map((t,i)=>{
  let imgs=ins[i]||[],verse=v.includes(i);
  return '<div class="para '+(verse?'verse':'')+(i===p&&p>0?' focus':'')+'" id="p'+i+'">'+(imgs.length?'<span class="tags">'+imgs.map(e=>'<button class="tag" data-tag="'+e.id+'" data-do="pic:'+e.id+'" aria-label="'+h(e.title)+'">'+num(sc.indexOf(e)+1)+'</button>').join('')+'</span>':'')+'<p>'+highlight(t,i===p?q:'')+'</p></div>'+imgs.map(e=>pic(e,'inline')).join('');
  }).join('');
- app.innerHTML='<div class="reading '+(view==='inline'?'solo':'pair')+'"><article><div class="readbar">'+btn('index',icon('list')+'百回目录')+link(route,'本回 '+sc.length+' 幅')+'<span></span>'+btn('toggle',view==='inline'?'对页读':'随文插图','flip')+btn('size:-1','字−','size','减小字号')+btn('size:1','字＋','size','增大字号')+'</div>'+banner(c)+'<section id="lines">'+lines+'</section><div class="chend">'+btn('chapter:-1','‹ 上一回',n===1?'gone':'')+btn('index','回目')+(n<100?btn('chapter:1','下一回 ›','solid'):link('album/1','从头观图'))+'</div><div class="refrow"><a target="_blank" rel="noopener" href="https://zh.wikisource.org/w/index.php?oldid='+c.rev+'">本回底本 ↗</a>'+btn('notes','本回校读')+btn('save','收藏这段')+'</div></article><aside id="panel"></aside></div>';
+ app.innerHTML='<div class="reading '+(view==='inline'?'solo':'pair')+'"><article><div class="readbar">'+btn('index',icon('list')+'百回目录')+link(route,'扩展图册 '+c.sc.length+' 幅')+'<span></span>'+btn('toggle',view==='inline'?'对页读':'随文插图','flip')+btn('size:-1','字−','size','减小字号')+btn('size:1','字＋','size','增大字号')+'</div>'+banner(c)+'<section id="lines">'+lines+'</section><div class="chend">'+btn('chapter:-1','‹ 上一回',n===1?'gone':'')+btn('index','回目')+(n<100?btn('chapter:1','下一回 ›','solid'):link('album/1','从头观图'))+'</div><div class="refrow"><a target="_blank" rel="noopener" href="https://zh.wikisource.org/w/index.php?oldid='+c.rev+'">本回底本 ↗</a>'+btn('notes','本回校读')+btn('save','收藏这段')+'</div></article><aside id="panel"></aside></div>';
  document.documentElement.style.setProperty('--fs',scale+'px');
  headings=$$('.para');
  let chosen=sc.find(e=>e.p===p&&e.q===q);
@@ -84,29 +90,32 @@ function directory(){
 }
 function idxvol(i){
  $$('#indexes button').forEach((x,j)=>x.classList.toggle('selected',i===j));
- $('#idxlist').innerHTML=book.slice(i*10,i*10+10).map(c=>link((mode==='album'?'album/':'read/')+c.n,'<small>'+num(c.n)+'</small><span>'+h(c.t).replace('　','<br><i></i>')+'</span><em>'+c.sc.length+' 幅</em>','entry '+(c.n===n?'here':''))).join('')
+ $('#idxlist').innerHTML=book.slice(i*10,i*10+10).map(c=>link(mode==='album'?albumUrl(c.n):'read/'+c.n,'<small>'+num(c.n)+'</small><span>'+h(c.t).replace('　','<br><i></i>')+'</span><em>'+(mode==='read'||mainOnly?c.main.length:c.sc.length)+' 幅</em>','entry '+(c.n===n?'here':''))).join('')
 }
 function flow(e){
- const c=B(sid(e)),i=c.sc.indexOf(e),from=i?e.p:0,after=c.sc[i+1],to=after?Math.max(e.p+1,after.p):c.p.length;
+ const seq=mainOnly&&mainFigures.includes(e)?mainFigures:figures;
+ const c=B(sid(e)),sx=seq===mainFigures?core(c):c.sc,i=sx.indexOf(e),from=i?e.p:0,after=sx[i+1],to=after?Math.max(e.p+1,after.p):c.p.length;
  let title=(i?'本幅起':'本回开篇')+(after?'至下一幅前':'至回末');
  if(after?.p===e.p)title='同段情节';
  const rows=c.p.slice(from,to).map((v,j)=>'<p class="'+(c.v.includes(j+from)?'verseline':'')+'">'+highlight(v,j+from===e.p?e.q:'')+'</p>').join('');
  dialogBox(ci(c.n)+' · '+h(e.title),'<div class="flow">'+pic(e)+
  '<div class="assist">'+bookLink(c.n,e.p,'定位画面原句',e.q)+'<span>'+title+'</span></div>'+rows+'</div><div class="lbbar">'+
- btn('flow:'+figures[figures.indexOf(e)-1]?.id,'‹ 上一幅',e===figures[0]?'gone':'')+
- btn('notes:'+e.id,'人物与场景')+btn('flow:'+figures[figures.indexOf(e)+1]?.id,'下一幅 ›',e===figures.at(-1)?'gone':'')+'</div>');
+ btn('flow:'+seq[seq.indexOf(e)-1]?.id,'‹ 上一幅',e===seq[0]?'gone':'')+
+ btn('notes:'+e.id,'人物与场景')+btn('flow:'+seq[seq.indexOf(e)+1]?.id,'下一幅 ›',e===seq.at(-1)?'gone':'')+'</div>');
 }
 function album(){
  let c=B(n);let vol=Math.floor((n-1)/10);
- app.innerHTML='<div class="page"><div class="tit"><h1 class="brush">情节图册</h1><span>百回 · '+figures.filter(e=>e.f).length+' 幅</span>'+btn('index',icon('list')+'选回')+'</div><div class="seg volumes">'+Array.from({length:10},(_,i)=>link('album/'+(i*10+1),num(i*10+1)+'–'+num(i*10+10),i===vol?'selected':'')).join('')+'</div><div class="choose">'+book.slice(vol*10,vol*10+10).map(x=>link('album/'+x.n,ci(x.n),x.n===n?'selected':'')).join('')+'</div>'+banner(c)+'<div class="gallery">'+c.sc.map((e,i)=>'<section>'+pic(e,'',i>3)+'<div>'+bookLink(n,e.p,'回到书中',e.q)+btn('flow:'+e.id,'展开原文')+btn('notes:'+e.id,'对照')+'</div></section>').join('')+'</div><div class="chend">'+btn('chapter:-1','‹ 上一回',n===1?'gone':'')+bookLink(n,0,'读这一回')+btn('chapter:1','下一回 ›',n===100?'gone':'solid')+'</div></div>';
+ const list=mainOnly?core(c):c.sc;
+ const scope='<div class="seg scope" aria-label="选择图册范围">'+link('album/'+n+'/main','只看主线 '+c.main.length+' 幅',mainOnly?'selected':'')+link('album/'+n,'扩展图册 '+c.sc.length+' 幅',mainOnly?'':'selected')+'</div>';
+ app.innerHTML='<div class="page"><div class="tit"><h1 class="brush">情节图册</h1><span>百回 · '+(mainOnly?mainFigures:figures).length+' 幅</span>'+btn('index',icon('list')+'选回')+'</div><div class="seg volumes">'+Array.from({length:10},(_,i)=>link(albumUrl(i*10+1),num(i*10+1)+'–'+num(i*10+10),i===vol?'selected':'')).join('')+'</div><div class="choose">'+book.slice(vol*10,vol*10+10).map(x=>link(albumUrl(x.n),ci(x.n),x.n===n?'selected':'')).join('')+'</div>'+banner(c)+scope+'<div class="gallery">'+list.map((e,i)=>'<section>'+pic(e,'',i>3)+'<div>'+(mainOnly?'':'<span class="stamp '+(c.main.includes(e.id)?'primary">主线':'">细节')+'</span>')+bookLink(n,e.p,'回到书中',e.q)+btn('flow:'+e.id,'展开原文')+btn('notes:'+e.id,'对照')+'</div></section>').join('')+'</div><div class="chend">'+btn('chapter:-1','‹ 上一回',n===1?'gone':'')+bookLink(n,0,'读这一回')+btn('chapter:1','下一回 ›',n===100?'gone':'solid')+'</div></div>';
 }
 const group0=['孙悟空','唐僧','猪八戒','沙僧','白龙马'];
 function portraits(){
  const dressPlates={
-  孙悟空:{1:['3','d'],2:['11','12'],3:['6','7'],14:['4','d','8','h'],84:['3','4'],100:['7','8']},
-  猪八戒:{8:['a','b'],18:['a','6'],19:['1','5','h','i'],20:['a','2'],22:['3','4'],24:['c','e'],50:['5','6'],84:['3','4']},
-  唐僧:{16:['4','8'],19:['c','8'],62:['3','4'],84:['3','4'],98:['4','6']},
-  沙僧:{22:['2','7'],50:['5','6'],84:['3','4']},
+  孙悟空:{27:['3','b2','b8','8'],28:['1','2'],1:['3','d'],2:['11','12'],3:['6','7'],14:['4','d','8','h'],84:['3','4'],100:['7','8']},
+  猪八戒:{28:['4','c1','8'],8:['a','b'],18:['a','6'],19:['1','5','h','i'],20:['a','2'],22:['3','4'],24:['c','e'],50:['5','6'],84:['3','4']},
+  唐僧:{28:['5','6','7'],16:['4','8'],19:['c','8'],62:['3','4'],84:['3','4'],98:['4','6']},
+  沙僧:{28:['c1','8'],22:['2','7'],50:['5','6'],84:['3','4']},
   白龙马:{15:['6','a','b','7'],100:['7']}
  }[who]||{};
 
@@ -160,14 +169,16 @@ function large(id){
  dialogBox(ci(c.n)+'　'+c.t,'<div class="lightmain"><figure>'+art(e.f,e.title,'',false)+caption(e)+'</figure><blockquote>'+highlight(q,e.q)+'</blockquote></div><div class="lbbar">'+btn('dir:-1',icon('left')+'上幅')+bookLink(c.n,e.p,'读原文',e.q)+btn('notes:'+id,'对读')+btn('dir:1','下幅'+icon('right'))+'</div>',light)
 }
 function next(d,jump=false){
- let i=figures.indexOf(byID[jump?cur:pop])+d;
- while(i>=0&&i<figures.length&&!figures[i].f)i+=d;
- const e=figures[i];
+ const start=byID[jump?cur:pop];
+ const seq=mode==='read'&&(mainFigures.includes(start)||start===openedExtra)?(openedExtra?book.flatMap(shown):mainFigures):mainOnly&&mainFigures.includes(start)?mainFigures:figures;
+ let i=seq.indexOf(start)+d;
+ while(i>=0&&i<seq.length&&!seq[i].f)i+=d;
+ const e=seq[i];
  if(e)jump?jumpTo(e):large(e.id);else toast(d>0?'已到全书末幅':'已到全书首幅')
 }
 function jumpTo(e){
  if(!e)return;
- if(sid(e)!==n){setHash(toPara(sid(e),e.p)+'/'+encodeURIComponent(e.q));return}
+ if(sid(e)!==n||!shown(B(n)).includes(e)){setHash(toPara(sid(e),e.p)+'/'+encodeURIComponent(e.q));return}
  scrollToId('p'+e.p);panel(e,true);par=e.p;
  if(e.p===0)scrollTo(0,0);fixed={y:scrollY};put('loc',loc=[n,par]);$('nav a#r').href='#read/'+n+'/'+par;$$('.tag.on').forEach(x=>x.classList.remove('on'));document.querySelector('[data-tag="'+e.id+'"]')?.classList.add('on');$('#meter').style.width=((par+1)/headings.length*100)+'%'
 }
@@ -203,12 +214,12 @@ function marks(){
  dialogBox('我的书签','<div class="assist">'+(mode==='read'?btn('save','收藏当前位置','solid'):'')+link(toPara(loc[0],loc[1]),'续读 · '+ci(loc[0]))+'</div>'+ar.map(([m,p],i)=>'<div class="saved">'+link(toPara(m,p),'<small>'+ci(m)+'</small><span>'+h(B(m).p[p]?.slice(0,42))+'…</span>','entry')+btn('remove:'+i,'移除')+'</div>').join('')+'<p class="desc">进度、书签和字号只保存在当前浏览器中。</p>');
 }
 function about(){
- dialogBox('版本与画稿','<div class="about"><h3>西游记 · 百回图卷</h3><p>明代长篇小说，通行本署吴承恩。正文选用<a href="https://zh.wikisource.org/zh-hans/西遊記" target="_blank" rel="noopener">维基文库《西游记》百回本</a>的简体显示，保留诗赞。第九回收入陈光蕊、江流儿身世。各回末尾可打开原始修订版。</p><p>为屏幕阅读重新断段，去掉行内异文说明和个别缺字提示，保留底本选用的正文用字。人物与画题另参校<a href="https://www.gutenberg.org/ebooks/23962">古腾堡计划电子本</a>。人物索引收录已整理的条目。原著中的别称、变身和追述可能指向同一人。</p><h3>如何对照</h3><p>点正文边的朱色序号看图，点图下的回次与题名可核对场景。大图支持方向键逐幅翻阅。图册里的“展开原文”可以接读前后文，从开篇到回末保留全部段落。同段内有多幅图时会共用该段。手机随文插图，宽屏可在对页和随文之间切换。</p><p>原著文字与后配画题分列。图取一事的一瞬，题名有时会交代前因后果。绘稿参考《未尽》的线描与设色，由 AI 辅助绘制和校读。画中五官、色样、纹饰及器物形制有推绘，分格不等于全书逐句图解。具体叙述以同页原文为准。</p><p>转录文本及改编据维基文库贡献者版本，以 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 共享。题字使用 Ma Shan Zheng 字体，见<a href="font-OFL.txt">字体许可</a>。<a href="https://github.com/Omnitrix06/xiyou-huajuan">GitHub 源码</a></p></div>')
+ dialogBox('版本与画稿','<div class="about"><h3>西游记 · 百回图卷</h3><p>明代长篇小说，通行本署吴承恩。正文选用<a href="https://zh.wikisource.org/zh-hans/西遊記" target="_blank" rel="noopener">维基文库《西游记》百回本</a>的简体显示，保留诗赞。第九回收入陈光蕊、江流儿身世。各回末尾可打开原始修订版。</p><p>为屏幕阅读重新断段，去掉行内异文说明和个别缺字提示，保留底本选用的正文用字。人物与画题另参校<a href="https://www.gutenberg.org/ebooks/23962">古腾堡计划电子本</a>。人物索引收录已整理的条目。原著中的别称、变身和追述可能指向同一人。</p><h3>如何对照</h3><p>正文只排主线插图。扩展图册同时收录主线和细节，可切换为只看主线。从细节图回到书中时，原句旁会补入所选画面。点正文边的朱色序号看图，点图下的回次与题名可核对场景。大图支持方向键逐幅翻阅。图册里的“展开原文”可以接读前后文，从开篇到回末保留全部段落。同段内有多幅图时会共用该段。手机随文插图，宽屏可在对页和随文之间切换。</p><p>原著文字与后配画题分列。图取一事的一瞬，题名有时会交代前因后果。绘稿参考《未尽》的线描与设色，由 AI 辅助绘制和校读。画中五官、色样、纹饰及器物形制有推绘，分格不等于全书逐句图解。具体叙述以同页原文为准。</p><p>转录文本及改编据维基文库贡献者版本，以 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 共享。题字使用 Ma Shan Zheng 字体，见<a href="font-OFL.txt">字体许可</a>。<a href="https://github.com/Omnitrix06/xiyou-huajuan">GitHub 源码</a></p></div>')
 }
 function route(){
  [tray,light].forEach(t=>{if(t.open)t.close()});loading=true;
  let [v,k,i,key]=location.hash.slice(1).split('/').map(t=>{try{return decodeURIComponent(t)}catch{return ''}});
- mode=['album','cast'].includes(v)?v:'read';
+ mode=['album','cast'].includes(v)?v:'read';mainOnly=mode==='album'&&i==='main';
  if(mode==='cast'){who=people[k]&&Array.isArray(people[k])?k:who}
  else n=+k>0&&+k<=100&&Number.isInteger(+k)?+k:mode==='read'?loc[0]:n;
  if(!B(n))n=1;
@@ -235,10 +246,10 @@ document.addEventListener('click',ev=>{
  let b=ev.target.closest('[data-do]');if(!b)return;
  let [op,val]=b.dataset.do.split(':');
  switch(op){
- case 'chapter':if(B(n+Number(val)))setHash(mode+'/'+(n+Number(val)));break;
+ case 'chapter':if(B(n+Number(val)))setHash(mode==='album'?albumUrl(n+Number(val)):mode+'/'+(n+Number(val)));break;
  case 'index':directory();break;
  case 'idxvol':idxvol(+val);break;
- case 'toggle':view=view==='pair'?'inline':'pair';put('view',view);chapter(par);break;
+ case 'toggle':view=view==='pair'?'inline':'pair';put('view',view);chapter(par,openedExtra?.p===par?openedExtra.q:'');break;
  case 'size':scale=Math.max(16,Math.min(28,scale+(+val)));put('font',scale);document.documentElement.style.setProperty('--fs',scale+'px');if(par)scrollToId('p'+par);break;
  case 'pic':large(val);break;
  case 'dir':next(+val);break;

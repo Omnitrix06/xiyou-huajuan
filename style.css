@@ -22,3 +22,10 @@ dialog{border:0;outline:1px solid #c8b899;outline-offset:-7px;background:var(--p
 .flow figure{max-width:470px;margin:auto}.flow .assist{margin:12px 0 16px;border-bottom:1px solid var(--line);padding:6px 0}.flow p{line-height:1.98;font-size:18px;text-align:justify;text-indent:2em;margin-bottom:.55em}.flow p.verseline{text-indent:0;white-space:pre-line;text-align:center;color:var(--jade);font-family:KaiTi,var(--song)}
 .ruler{isolation:auto;background:none}.ruler>div{mix-blend-mode:multiply}.ruler>div .frame{mix-blend-mode:normal}.ruler .frame[aria-label='唐僧']{clip-path:inset(1% 3% 0 1%)}.stand .frame[aria-label='唐僧']{clip-path:inset(1% 3% 0 1%)}.bio p{max-width:34em}.ruler>div:nth-child(4){padding-right:11%}.ruler>div:nth-child(3){padding-right:6%}
 @media(max-width:680px){.ruler{height:46vw}.gallery section>div{font-size:14px}.stand .frame{max-height:none}.peoplemenu{gap:0}.peoplemenu>*{padding:6px 8px}.peoplemenu button{margin-right:18px}}
+
+.seg.scope{justify-content:center;border:0;gap:12px;padding:0 0 24px}
+.scope a{border:1px solid var(--line);padding:6px 14px}
+.scope .selected{border-color:var(--rust)}
+.gallery .stamp{color:var(--quiet);font-size:12px;letter-spacing:.08em;border:1px solid var(--line);padding:1px 5px;border-radius:2px;margin-right:auto;white-space:nowrap}
+.gallery .stamp.primary{color:var(--rust);border-color:#b3654859}
+@media(max-width:460px){.gallery section>div{gap:12px}.scope a{padding:5px 9px}}
